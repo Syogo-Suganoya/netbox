@@ -1,3 +1,4 @@
+import copy
 import re
 from enum import Enum
 from typing import Generic, TypeVar
@@ -224,8 +225,25 @@ class JSONFilter:
         except ValueError:
             return queryset, Q()
 
-        json_path = f'{prefix}{safe_path}__'
-        return process_filters(filters=filters, queryset=queryset, info=info, prefix=json_path)
+        json_path = f'{prefix}{safe_path}'
+
+        # Django's isnull lookup on a JSON key matches only a missing key, not a key holding an explicit null.
+        # Handle a null lookup here so that it matches both, as a custom field without a value may be stored
+        # either way.
+        is_null = None
+        for attr in ('isnull', 'is_null'):
+            value = getattr(filters, attr, strawberry.UNSET)
+            if value not in (strawberry.UNSET, None):
+                filters = copy.copy(filters)
+                setattr(filters, attr, strawberry.UNSET)
+                is_null = value
+                break
+
+        queryset, q = process_filters(filters=filters, queryset=queryset, info=info, prefix=f'{json_path}__')
+        if is_null is not None:
+            null_q = Q(**{f'{json_path}__isnull': True}) | Q(**{json_path: None})
+            q &= null_q if is_null else ~null_q
+        return queryset, q
 
 
 @strawberry.enum

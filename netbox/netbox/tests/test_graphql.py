@@ -11,7 +11,7 @@ from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ImproperlyConfigured
 from django.db import connection
-from django.test import override_settings
+from django.test import override_settings, tag
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
@@ -641,6 +641,38 @@ class GraphQLAPITestCase(APITestCase):
         data = json.loads(response.content)
         self.assertNotIn('errors', data)
         self.assertEqual(int(data['data']['table_config']['object_type']['id']), site_ct.pk)
+
+    @tag('regression')  # Ref: #23822
+    def test_graphql_custom_field_null_filters(self):
+        """
+        A null lookup on a custom field matches objects which store an explicit null for it, as well as objects
+        which carry no value for it at all.
+        """
+        self.add_permissions('dcim.view_site')
+        url = reverse('graphql')
+        Site.objects.filter(slug='site-1').update(custom_field_data={'cf1': 'foo', 'cf2': True})
+        Site.objects.filter(slug='site-2').update(custom_field_data={'cf1': None, 'cf2': None})
+        Site.objects.filter(slug='site-3').update(custom_field_data={})
+        slugs = ['site-1', 'site-2', 'site-3']
+
+        for lookup, expected in (
+            ('string_lookup: {isnull: true}', {'Site 2', 'Site 3'}),
+            ('string_lookup: {isnull: false}', {'Site 1'}),
+            ('boolean_lookup: {is_null: true}', {'Site 2', 'Site 3'}),
+            ('boolean_lookup: {is_null: false}', {'Site 1'}),
+            ('string_lookup: {isnull: false, exact: "foo"}', {'Site 1'}),
+        ):
+            path = 'cf2' if lookup.startswith('boolean') else 'cf1'
+            query = (
+                '{ site_list(filters: {slug: {in_list: ' + json.dumps(slugs) + '}, '
+                'custom_field_data: {path: "' + path + '", lookup: {' + lookup + '}}}) { name } }'
+            )
+            with self.subTest(lookup=lookup):
+                response = self.client.post(url, data={'query': query}, format='json', **self.header)
+                self.assertHttpStatus(response, status.HTTP_200_OK)
+                data = json.loads(response.content)
+                self.assertNotIn('errors', data)
+                self.assertEqual({site['name'] for site in data['data']['site_list']}, expected)
 
     def test_graphql_custom_fields_include_unset_fields(self):
         """
