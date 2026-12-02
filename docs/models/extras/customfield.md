@@ -44,7 +44,7 @@ The type of data this field holds. This must be one of the following:
 
 ### Related Object Type
 
-For object and multiple-object fields only. Designates the type of NetBox object being referenced.
+For object and multiple-object fields only. Designates the type of NetBox object being referenced. Only types which the REST API can represent as nested objects are supported.
 
 ### Related Object Filter
 
