@@ -327,6 +327,17 @@ class SiteTestCase(ViewTestCases.PrimaryObjectViewTestCase):
         self.assertHttpStatus(list_response, 200)
         self.assertEqual([vlan.pk for vlan in list_response.context['table'].data], [visible_vlan.pk])
 
+    def test_quick_add_requires_add_permission(self):
+        """
+        The quick add button is shown only for related objects which the user is permitted to add.
+        """
+        self.add_permissions('dcim.add_site', 'dcim.add_region')
+
+        response = self.client.get(self._get_url('add'))
+        self.assertHttpStatus(response, 200)
+        self.assertContains(response, f'hx-get="{reverse("dcim:region_add")}?_quickadd=True')
+        self.assertNotContains(response, f'hx-get="{reverse("dcim:sitegroup_add")}?_quickadd=True')
+
 
 class LocationTestCase(ViewTestCases.OrganizationalObjectViewTestCase):
     model = Location
