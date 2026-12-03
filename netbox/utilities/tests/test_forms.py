@@ -896,6 +896,15 @@ class DynamicModelChoiceFieldTestCase(TestCase):
         self.assertNotIn('data-parent', str(unset_parent['rack']))
         self.assertNotIn('data-parent', str(unknown_parent['rack']))
 
+    def test_quick_add_without_request(self):
+        """
+        With no current request to take the user from, the quick add button is included.
+        """
+        class TestForm(forms.Form):
+            site = DynamicModelChoiceField(queryset=Site.objects.all(), quick_add=True)
+
+        self.assertIn('_quickadd=True', str(TestForm()['site']))
+
 
 class GenericObjectChoiceFieldTestCase(TestCase):
     """Validate generic foreign key object selection via a content type plus an API-backed object selector."""
