@@ -3,7 +3,9 @@ from django import forms
 from django.conf import settings
 from django.forms import BoundField
 
+from netbox.context import current_request
 from utilities.forms import widgets
+from utilities.permissions import get_permission_for_model
 from utilities.views import get_action_url
 
 __all__ = (
@@ -68,7 +70,8 @@ class DynamicModelChoiceMixin:
             choice (DEPRECATED: pass `context={'disabled': '$fieldname'}` instead)
         context: A mapping of <option> template variables to their API data keys (optional; see below)
         selector: Include an advanced object selection widget to assist the user in identifying the desired object
-        quick_add: Include a widget to quickly create a new related object for assignment. NOTE: Nested usage of
+        quick_add: Include a widget to quickly create a new related object for assignment. The widget is omitted if
+            the current user lacks permission to add objects of the related model. NOTE: Nested usage of
             quick-add fields is not currently supported.
         quick_add_params: A dictionary of initial data to include when launching the quick-add form (optional). The
             token string "$pk" will be replaced with the primary key of the form's instance, if any.
@@ -111,6 +114,14 @@ class DynamicModelChoiceMixin:
         self.quick_add_params = quick_add_params or {}
 
         super().__init__(queryset, **kwargs)
+
+    def _can_quick_add(self):
+        """
+        Return False if the current user lacks permission to add objects of the related model.
+        """
+        if (request := current_request.get()) is None:
+            return True
+        return request.user.has_perm(get_permission_for_model(self.model, 'add'))
 
     def widget_attrs(self, widget):
         attrs = {}
@@ -186,8 +197,8 @@ class DynamicModelChoiceMixin:
         if not widget.attrs.get('data-url'):
             widget.attrs['data-url'] = get_action_url(self.queryset.model, action='list', rest_api=True)
 
-        # Include quick add?
-        if self.quick_add:
+        # Include quick add? (Only if the current user, where known, is permitted to add objects of this type.)
+        if self.quick_add and self._can_quick_add():
             widget.quick_add_context = {
                 'url': get_action_url(self.model, action='add'),
                 'params': {},
