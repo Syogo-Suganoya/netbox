@@ -24,6 +24,7 @@ from netbox.ui.panels import (
     TemplatePanel,
 )
 from netbox.views import generic
+from netbox.views.generic.feature_views import get_permitted_count
 from utilities.query import count_related
 from utilities.tables import get_table_ordering
 from utilities.views import GetRelatedModelsMixin, GetReturnURLMixin, ViewTab, register_model_view
@@ -387,7 +388,7 @@ class ASNRangeASNsView(generic.ObjectChildrenView):
     filterset_form = forms.ASNFilterForm
     tab = ViewTab(
         label=_('ASNs'),
-        badge=lambda x: x.get_child_asns().count(),
+        badge=lambda x: get_permitted_count(x.get_child_asns()),
         permission='ipam.view_asn',
         weight=500
     )
@@ -648,7 +649,7 @@ class AggregatePrefixesView(ChildAvailabilityMixin, generic.ObjectChildrenView):
     template_name = 'ipam/aggregate/prefixes.html'
     tab = ViewTab(
         label=_('Prefixes'),
-        badge=lambda x: x.get_child_prefixes().count(),
+        badge=lambda x: get_permitted_count(x.get_child_prefixes()),
         permission='ipam.view_prefix',
         weight=500
     )
@@ -884,7 +885,7 @@ class PrefixPrefixesView(ChildAvailabilityMixin, generic.ObjectChildrenView):
     template_name = 'ipam/prefix/prefixes.html'
     tab = ViewTab(
         label=_('Child Prefixes'),
-        badge=lambda x: x.get_child_prefixes().count(),
+        badge=lambda x: get_permitted_count(x.get_child_prefixes()),
         permission='ipam.view_prefix',
         weight=500
     )
@@ -931,7 +932,7 @@ class PrefixIPRangesView(generic.ObjectChildrenView):
     template_name = 'ipam/prefix/ip_ranges.html'
     tab = ViewTab(
         label=_('Child Ranges'),
-        badge=lambda x: x.get_child_ranges().count(),
+        badge=lambda x: get_permitted_count(x.get_child_ranges()),
         permission='ipam.view_iprange',
         weight=600
     )
@@ -958,7 +959,7 @@ class PrefixIPAddressesView(ChildAvailabilityMixin, generic.ObjectChildrenView):
     template_name = 'ipam/prefix/ip_addresses.html'
     tab = ViewTab(
         label=_('IP Addresses'),
-        badge=lambda x: x.get_child_ips().count(),
+        badge=lambda x: get_permitted_count(x.get_child_ips()),
         permission='ipam.view_ipaddress',
         weight=700
     )
@@ -1090,7 +1091,7 @@ class IPRangeIPAddressesView(generic.ObjectChildrenView):
     template_name = 'ipam/iprange/ip_addresses.html'
     tab = ViewTab(
         label=_('IP Addresses'),
-        badge=lambda x: x.get_child_ips().count(),
+        badge=lambda x: get_permitted_count(x.get_child_ips()),
         permission='ipam.view_ipaddress',
         weight=500
     )
@@ -1338,7 +1339,7 @@ class IPAddressRelatedIPsView(generic.ObjectChildrenView):
     filterset_form = forms.IPAddressFilterForm
     tab = ViewTab(
         label=_('Related IPs'),
-        badge=lambda x: x.get_related_ips().count(),
+        badge=lambda x: get_permitted_count(x.get_related_ips()),
         weight=500,
         hide_if_empty=True,
     )
@@ -1431,7 +1432,7 @@ class VLANGroupVLANsView(ChildAvailabilityMixin, generic.ObjectChildrenView):
     filterset_form = forms.VLANFilterForm
     tab = ViewTab(
         label=_('VLANs'),
-        badge=lambda x: x.get_child_vlans().count(),
+        badge=lambda x: get_permitted_count(x.get_child_vlans()),
         permission='ipam.view_vlan',
         weight=500
     )
@@ -1816,7 +1817,7 @@ class VLANInterfacesView(generic.ObjectChildrenView):
     filterset_form = InterfaceFilterForm
     tab = ViewTab(
         label=_('Device Interfaces'),
-        badge=lambda x: x.get_interfaces().count(),
+        badge=lambda x: get_permitted_count(x.get_interfaces()),
         permission='dcim.view_interface',
         weight=500
     )
@@ -1834,7 +1835,7 @@ class VLANVMInterfacesView(generic.ObjectChildrenView):
     filterset_form = VMInterfaceFilterForm
     tab = ViewTab(
         label=_('VM Interfaces'),
-        badge=lambda x: x.get_vminterfaces().count(),
+        badge=lambda x: get_permitted_count(x.get_vminterfaces()),
         permission='virtualization.view_vminterface',
         weight=510
     )

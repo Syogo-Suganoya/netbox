@@ -35,6 +35,7 @@ from netbox.ui.panels import (
     TemplatePanel,
 )
 from netbox.views import generic
+from netbox.views.generic.feature_views import get_permitted_count
 from utilities.exceptions import PermissionsViolation
 from utilities.forms import ConfirmationForm, restrict_form_fields
 from utilities.jobs import is_background_request
@@ -1210,7 +1211,7 @@ class RackRackReservationsView(generic.ObjectChildrenView):
     template_name = 'dcim/rack/reservations.html'
     tab = ViewTab(
         label=_('Reservations'),
-        badge=lambda obj: obj.reservations.count(),
+        badge=lambda obj: get_permitted_count(obj.reservations.all()),
         permission='dcim.view_rackreservation',
         weight=510
     )
@@ -1229,7 +1230,9 @@ class RackNonRackedView(generic.ObjectChildrenView):
     template_name = 'dcim/rack/non_racked_devices.html'
     tab = ViewTab(
         label=_('Non-Racked Devices'),
-        badge=lambda obj: obj.devices.filter(rack=obj, position__isnull=True, parent_bay__isnull=True).count(),
+        badge=lambda obj: get_permitted_count(
+            obj.devices.filter(rack=obj, position__isnull=True, parent_bay__isnull=True)
+        ),
         weight=500,
         permission='dcim.view_device',
     )
@@ -3168,7 +3171,7 @@ class DeviceInterfacesView(DeviceComponentsView):
     template_name = 'dcim/device/interfaces.html'
     tab = ViewTab(
         label=_('Interfaces'),
-        badge=lambda obj: obj.vc_interfaces().count(),
+        badge=lambda obj: get_permitted_count(obj.vc_interfaces()),
         permission='dcim.view_interface',
         weight=520,
         hide_if_empty=True
@@ -3299,7 +3302,7 @@ class DeviceVirtualMachinesView(generic.ObjectChildrenView):
     filterset_form = VirtualMachineFilterForm
     tab = ViewTab(
         label=_('Virtual Machines'),
-        badge=lambda obj: VirtualMachine.objects.filter(cluster=obj.cluster, device=obj).count(),
+        badge=lambda obj: get_permitted_count(VirtualMachine.objects.filter(cluster=obj.cluster, device=obj)),
         weight=2200,
         hide_if_empty=True,
         permission='virtualization.view_virtualmachine'
@@ -4742,7 +4745,7 @@ class InventoryItemChildrenView(generic.ObjectChildrenView):
     filterset_form = forms.InventoryItemFilterForm
     tab = ViewTab(
         label=_('Children'),
-        badge=lambda obj: obj.child_items.count(),
+        badge=lambda obj: get_permitted_count(obj.child_items.all()),
         permission='dcim.view_inventoryitem',
         hide_if_empty=True,
         weight=5000
