@@ -36,6 +36,7 @@ from netbox.ui.panels import (
     TemplatePanel,
 )
 from netbox.views import generic
+from netbox.views.generic.feature_views import get_permitted_count
 from utilities.query import count_related
 from utilities.query_functions import CollateAsChar
 from utilities.views import GetRelatedModelsMixin, ViewTab, register_model_view
@@ -281,7 +282,7 @@ class ClusterVirtualMachinesView(generic.ObjectChildrenView):
     actions = (EditObject, DeleteObject, BulkEdit)
     tab = ViewTab(
         label=_('Virtual Machines'),
-        badge=lambda obj: obj.virtual_machines.count(),
+        badge=lambda obj: get_permitted_count(obj.virtual_machines.all()),
         permission='virtualization.view_virtualmachine',
         weight=500
     )
@@ -300,7 +301,7 @@ class ClusterDevicesView(generic.ObjectChildrenView):
     actions = (EditObject, DeleteObject, BulkEdit)
     tab = ViewTab(
         label=_('Devices'),
-        badge=lambda obj: obj.devices.count(),
+        badge=lambda obj: get_permitted_count(obj.devices.all()),
         permission='virtualization.view_virtualmachine',
         weight=600
     )

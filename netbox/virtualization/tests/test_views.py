@@ -4,10 +4,12 @@ from django.contrib.contenttypes.models import ContentType
 from django.test import override_settings
 from django.urls import reverse
 
+from core.models import ObjectType
 from dcim.choices import InterfaceModeChoices
 from dcim.models import DeviceRole, MACAddress, Platform, Site
 from extras.models import ConfigContext, ConfigTemplate
 from ipam.models import VLAN, VRF
+from users.models import ObjectPermission
 from utilities.testing import ViewTestCases, create_tags, create_test_device, create_test_virtualmachine, post_data
 from virtualization.choices import *
 from virtualization.models import *
@@ -195,6 +197,23 @@ class ClusterTestCase(ViewTestCases.PrimaryObjectViewTestCase):
 
         url = reverse('virtualization:cluster_virtualmachines', kwargs={'pk': cluster.pk})
         self.assertHttpStatus(self.client.get(url), 200)
+
+    def test_cluster_virtualmachines_tab_badge_counts_permitted_only(self):
+        cluster = Cluster.objects.first()
+        VirtualMachine.objects.bulk_create([
+            VirtualMachine(name='VM 1', cluster=cluster),
+            VirtualMachine(name='VM 2', cluster=cluster),
+        ])
+        self.add_permissions('virtualization.view_cluster')
+        obj_perm = ObjectPermission(name='Test permission', actions=['view'], constraints={'name': 'VM 1'})
+        obj_perm.save()
+        obj_perm.users.add(self.user)
+        obj_perm.object_types.add(ObjectType.objects.get_for_model(VirtualMachine))
+
+        response = self.client.get(reverse('virtualization:cluster_virtualmachines', kwargs={'pk': cluster.pk}))
+        self.assertHttpStatus(response, 200)
+        badge = next(tab['badge'] for tab in response.context['tabs'] if tab['name'] == 'virtualmachines')
+        self.assertEqual(badge, 1)
 
     def test_cluster_devices(self):
         self.add_permissions('virtualization.view_cluster', 'dcim.view_device')
